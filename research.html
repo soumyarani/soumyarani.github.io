@@ -21,7 +21,7 @@
   <div class="proj-hero">
     <span class="status"><i></i>Research statement · December 2026</span>
     <h1>Small models that learn from larger ones, sample-efficient RL post-training, and what RLVR does to intermediate tokens</h1>
-    <p class="lede">I am a third-year PhD student in Computer Science at Arizona State University, advised by Prof. Subbarao Kambhampati in the Yochan Lab. My research is on reinforcement learning (RL) post-training of large language models (LLMs), with a focus on small language models that learn from larger ones, sample-efficient RL post-training with off-policy rollouts, the role of intermediate tokens during RL with verifiable rewards (RLVR), and inference-time scaling.</p>
+    <p class="lede">I am a third-year PhD student in Computer Science at Arizona State University, advised by Prof. Subbarao Kambhampati in the Yochan Lab. My research is on reinforcement learning (RL) post-training of large language models (LLMs). I study how small language models can learn from larger ones, how off-policy rollouts can make RL post-training sample-efficient, what role intermediate tokens play during RL with verifiable rewards (RLVR), and how to scale inference-time compute.</p>
     <div class="paper-meta">
       <a class="pill primary" href="data/Soumya_CV.pdf?v=202612041445">Resume (PDF)</a>
       <a class="pill" href="mailto:ssamine4@asu.edu">ssamine4@asu.edu</a>
@@ -37,7 +37,7 @@
     <p>I also work on making RL post-training run beyond NVIDIA hardware. Open-source RL frameworks are optimized for NVIDIA GPUs, while other hardware limits processes per device, and I extended verl GRPO training beyond GPUs to Intel Gaudi chips.</p>
 
     <h2>What RLVR does to intermediate tokens</h2>
-    <p>With outcome rewards, the optimal RLVR policy rewards any path to the correct answer. In <a href="papers/prompt-augmentation.html">RLVR as Prompt Augmentation</a> (under review at ICLR 2027), I used counterfactual GRPO experiments to show that RLVR reinforces correct answers reached via incorrect or incoherent reasoning, so during training it treats traces as prompt augmentations, not as reasoning.</p>
+    <p>During RLVR, intermediate tokens may serve a role other than reasoning. An optimal solution to RLVR would reward any path to the correct answer. In <a href="papers/prompt-augmentation.html">RLVR as Prompt Augmentation</a> (under review at ICLR 2027), I used counterfactual GRPO experiments to show that RLVR does exactly this, reinforcing both valid and invalid reasoning that reaches the correct answer, which indicates that chains of thought act as prompt augmentations, not evidence of reasoning.</p>
     <p>In <a href="papers/local-coherence.html">Local Coherence or Global Validity?</a> (NeurIPS 2025 MATH-AI workshop), I built an LLM-as-judge pipeline that translates reasoning traces into first-order logic, validated against human labels, and showed that RLVR improves local step coherence without making solutions globally valid. I am also a co-author on an ICML 2026 position paper arguing against anthropomorphizing intermediate tokens as reasoning traces.</p>
 
     <h2>Inference-time search</h2>
