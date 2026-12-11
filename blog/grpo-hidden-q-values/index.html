@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importance Sampling Ratios as Hidden Q-Values in GRPO · Soumya Rani Samineni</title>
+<meta name="description" content="In GRPO, the log importance ratio of the success-conditioned target is the Q-value difference of a token, which makes the RLVR update a hinge-loss classifier and places it in classification-based policy iteration.">
+<meta name="author" content="Soumya Rani Samineni">
+<meta property="og:title" content="Importance Sampling Ratios as Hidden Q-Values in GRPO">
+<meta property="og:description" content="In GRPO, the log importance ratio of the success-conditioned target is the Q-value difference of a token, which makes the RLVR update a hinge-loss classifier and places it in classification-based policy iteration.">
+<meta property="og:type" content="article">
+<link rel="icon" href="../../assets/favicon.svg?v=202611051950" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon-96.png?v=202611051950" type="image/png" sizes="96x96">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Roboto:wght@400;500;600;700&display=swap">
+<style>:root{--bg:#f6f7fa;--surface:#ffffff;--fg:#182031;--fg2:#3b4659;--muted:#667187;--line:#d7dde9;--accent:#2a57c2;--wash:#eaf0fc;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-head:"Space Grotesk","Inter",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#0f131a;--surface:#161c27;--fg:#e7ebf3;--fg2:#c6cedc;--muted:#94a1b6;--line:#2a3446;--accent:#8aaeff;--wash:#182236;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17.5px;line-height:1.7;padding:36px 16px 96px}
+.page{max-width:44rem;margin:0 auto;display:flex;flex-direction:column;gap:18px;min-width:0}
+a{color:var(--accent)}
+h1{font-family:var(--font-head);font-size:clamp(28px,5vw,40px);line-height:1.14;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-family:var(--font-head);font-size:25px;line-height:1.25;margin:30px 0 0;padding-top:22px;border-top:1px solid var(--line);text-wrap:balance}
+h3{font-family:var(--font-head);font-size:20px;line-height:1.3;margin:14px 0 0;text-wrap:balance}
+p{margin:0} ul,ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:8px}
+.take{font-style:italic;color:var(--fg2)}
+.toc{display:flex;flex-direction:column;gap:4px;font-size:15px;background:var(--wash);border-radius:8px;padding:14px 16px}
+.toc a{text-decoration:none} .toc a:hover{text-decoration:underline}
+.eq{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 14px;overflow-x:auto;overflow-y:hidden;min-width:0}
+mjx-container[display="true"]{max-width:100%}
+figure{margin:6px 0;display:flex;flex-direction:column;gap:8px;min-width:0}
+figure iframe{width:100%;border:1px solid #c3cad4;box-sizing:border-box;border-radius:10px;display:block}
+figcaption{font-size:14px;line-height:1.55;color:var(--muted);text-align:center}
+.cite{font-size:.82em;color:var(--muted)} .cite a{text-decoration:none}
+.refs{font-size:14.5px;color:var(--fg2);gap:6px}
+.tbl{border-collapse:collapse;margin:1.2em 0;font-size:.95em;width:100%}.tbl th,.tbl td{border-bottom:1px solid rgba(128,128,128,.35);padding:7px 10px;text-align:left;vertical-align:top}.tbl th{font-weight:600}body{font-family:Roboto,sans-serif;font-size:16.96px;line-height:1.7;padding:32px 16px 96px}.page{max-width:704px;margin:0 auto;gap:17px}.page h1{font-family:Roboto,sans-serif;font-size:clamp(32px,5vw,50px);font-weight:700;line-height:1.1;letter-spacing:0;text-wrap:wrap}.page .desc{font-size:16.96px;line-height:1.5;margin:0 0 6px}.page .meta{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:12px;line-height:1.4;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin:10px 0 14px}.page .meta small{display:block;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.page h2{font-family:Roboto,sans-serif;font-size:36px;font-weight:600;line-height:1.2;margin:32px 0 7px;padding:0 0 8px;border-top:0;border-bottom:1px solid var(--line);text-wrap:wrap}.page h3{font-family:Roboto,sans-serif;font-size:20px;font-weight:700;line-height:1.3;margin:6px 0 3px;text-wrap:wrap}.page p,.page li{text-align:left}.toc{background:none;border-radius:0;padding:0;font-size:15px}.toc::before{content:'Contents';font-weight:700;font-size:16.96px;margin-bottom:4px}.toc a.sub{padding-left:16px;font-size:14px}@media (prefers-color-scheme: light){:root{--bg:#fff}}@media (min-width:1240px){.toc{position:absolute;left:24px;width:calc(50vw - 352px - 64px);max-width:255px}}</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head><body><div class="page">
+<p class="backlink" style="font-size:14px;margin:0 0 4px"><a href="../../index.html" style="text-decoration:none">← Soumya Rani Samineni</a></p>
+<h1>Importance Sampling Ratios as Hidden Q-Values in GRPO</h1>
+<div class="meta"><div><small>Author</small><b><a href="../../index.html" style="color:inherit;text-decoration:none">Soumya Rani Samineni</a></b></div><div><small>Affiliation</small>Arizona State University</div><div><small>Published</small>December 11, 2026</div></div>
+<nav class="toc" aria-label="Contents"><a href="#rlvr-setting-and-objective">RLVR setting and objective</a><a href="#iterative-self-training">Iterative self-training</a><a class="sub" href="#rejection-sampling-weighted-target">Rejection sampling: weighted target</a><a class="sub" href="#grpo-exponentially-tilted-target">GRPO: exponentially tilted target</a><a href="#the-rlvr-update-as-classification">The RLVR update as classification</a><a class="sub" href="#the-q-values-of-the-target">The Q-values of the target</a><a class="sub" href="#the-log-importance-ratio-of-the-target-is-a-q-value-difference">The log importance ratio of the target is a Q-value difference</a><a class="sub" href="#the-clip-is-a-hinge-loss">The clip is a hinge loss</a><a class="sub" href="#outcome-reward-as-token-label">Outcome reward as token label</a><a href="#rlvr-as-classification-based-policy-iteration">RLVR as classification-based policy iteration</a><a href="#the-effect-of-rlvr-on-the-cot">The effect of RLVR on the CoT</a><a class="sub" href="#cot-prompt-augmentation">CoT: prompt augmentation</a><a href="#limitations-of-this-view">Limitations of this view</a><a href="#conclusion">Conclusion</a></nav>
+<p>Group Relative Policy Optimization (GRPO) <span class="cite">[<a href="#ref-1">1</a>]</span> has become a widely used post-training technique for reinforcement learning with verifiable rewards (RLVR). It is an iterative process in which the model samples a group of responses to a prompt, a verifier checks the final answers, and the advantage is then computed from the verifier outcome alone. Thus, GRPO eliminates the need to train a critic, a separate network that estimates the advantage of each token.</p>
+
+<p>In the update, along with the group-level advantage, GRPO applies the clipped importance sampling ratio, which is the ratio of the new policy to the old policy, as in the clipped surrogate objective of PPO <span class="cite">[<a href="#ref-2">2</a>]</span>. The role of this ratio is understood as an importance sampling correction for responses that were sampled from an old policy, and the ratio has three practical uses.</p>
+
+<ul><li><b>Mini-batch updates.</b> The ratio enables updates in mini-batches on responses that can be sampled in parallel. After each mini-batch, the policy deviates from the old policy, and the clipped ratio corrects for this deviation and bounds the update.</li><li><b>Sample reuse.</b> The same responses are reused over several PPO epochs.</li><li><b>Asynchronous generation.</b> Generation and training can run at the same time on separate workers, so the importance sampling ratio can correct for the responses from a policy that is one or more updates old <span class="cite">[<a href="#ref-3">3</a>]</span>.</li></ul>
+
+<p>This post examines whether this ratio, beyond a correction, connects to the Q-values of a token in the LLM post-training setting, where the Q-value is the probability of success from that token.</p>
+
+<figure><iframe class="rlvr-fig" src="figs/fig_intro_loop_v19.html" title="From classification to GRPO and back" style="height:440px"></iframe><figcaption><b>Fig. 1.</b> RLVR reduces to an iterative classification update on its self-generated policy rollouts.</figcaption></figure>
+
+<p>We build this view upon two prior findings.</p>
+
+<ul><li><b>GRPO as iterative self-training.</b> We build GRPO as iterative self-training upon the framework of rejection sampling fine-tuning <span class="cite">[<a href="#ref-4">4</a>, <a href="#ref-5">5</a>, <a href="#ref-6">6</a>]</span>, which trains only on correct responses, and we show how GRPO includes the incorrect responses that rejection sampling fine-tuning discards.</li><li><b>Clipped update as hinge loss.</b> The gradient of the clipped surrogate in PPO equals that of a hinge loss <span class="cite">[<a href="#ref-7">7</a>]</span>, and in RLVR the verifier outcome provides a label to every token for the hinge loss.</li></ul>
+
+<p>We show that, under the above findings, the RLVR update reduces to a classification update with a hinge loss, and this formulation leads to two implications.</p>
+
+<p><b>RLVR as classification.</b> This view brings a new positioning to GRPO, different from the widely held interpretations of it as REINFORCE with a group baseline or as PPO without a critic. Instead, GRPO is placed alongside classification-based policy iteration (CBPI) <span class="cite">[<a href="#ref-8">8</a>, <a href="#ref-9">9</a>]</span> (see Figure 1), the class of RL methods that fits it best, since these methods do not depend on a critic to start with and learn directly from policy rollouts. They estimate the Q-values at every iteration and learn the policy with a classification loss, without the need to learn the Q-values separately. The classification loss in turn brings the leverage to use different classifiers in the update.</p>
+
+<p><b>CoT as prompt augmentation.</b> This perspective also has an implication for the chain of thought (CoT) that is generated before the final answer. Prior studies have contradictory claims about the effect of RLVR on the CoT. Wen et al. <span class="cite">[<a href="#ref-10">10</a>]</span> claim that RLVR implicitly incentivises correct reasoning, while Yu et al. <span class="cite">[<a href="#ref-11">11</a>]</span> claim that RLVR improves accuracy without raising the causal importance or the sufficiency of the reasoning. Using the derivation from policy ratios to Q-values, we show that the update reinforces any intermediate tokens that raise the probability of success, whether or not they form valid reasoning. A CoT is thus not evidence of reasoning <span class="cite">[<a href="#ref-12">12</a>, <a href="#ref-13">13</a>]</span>, and the two claims hold together and support a view of CoTs as scaffolding to increase the probability of success.</p>
+
+<h2 id="rlvr-setting-and-objective">RLVR setting and objective</h2>
+
+<p>We consider single-turn RLVR on reasoning problems with a verifier. The model receives a prompt \(x\) and samples a response \(y = a_{0:T-1}\) autoregressively. The state is the prompt followed by the tokens generated so far, \(s_{t+1} = s_t \oplus a_t\), and the only feedback is the verifier outcome \(R(x, y) \in \{0, 1\}\), observed at the end.</p>
+
+<p><b>Single-turn RLVR as a structured contextual bandit.</b> The transitions here are deterministic, in contrast to a multi-turn or tool-calling setting, where the environment returns observations between actions. This represents a structured contextual bandit, as in learning to search <span class="cite">[<a href="#ref-14">14</a>, <a href="#ref-15">15</a>]</span>, where there are no environment observations and there is one feedback signal for the entire output, which is predicted token by token. The post uses these two properties for the derivations, the deterministic transition and the single outcome.</p>
+
+<p><b>The RLVR objective as maximum marginal likelihood.</b> In this setting, the objective of maximising the reward has a simple form. Tang et al. <span class="cite">[<a href="#ref-16">16</a>]</span> show that maximising the reward can be expressed as maximising the marginal likelihood of the correct answer, in which the CoT is a latent variable. Consider a response as a CoT \(c\) followed by a final answer \(a\), where the verifier checks the answer against the correct answer \(a^\star\). The RL objective is the expected reward, and with a 0/1 reward it can be written as</p>
+
+<div class="eq">\[\begin{aligned}
+J(\theta) &= \mathbb{E}_{y \sim \pi_\theta(\cdot \mid x)}\big[ R(x, y) \big] && {\small\color{#8a94a3}\text{expected reward}} \\
+&= \pi_\theta(a^\star \mid x) && {\small\color{#8a94a3}\text{probability of the correct answer}} \\
+&= \mathbb{E}_{c \sim \pi_\theta(\cdot \mid x)}\big[ \pi_\theta(a^\star \mid x, c) \big] && {\small\color{#8a94a3}\text{marginal over the latent CoT } c}
+\end{aligned}\]</div>
+
+<p><b>The role of CoTs as prompt augmentation.</b> One way to understand the role of the CoT as a latent variable is as a <i>prompt augmentation</i> <span class="cite">[<a href="#ref-12">12</a>, <a href="#ref-13">13</a>]</span>. The CoT \(c\) acts as a prompt augmentation when the correct answer is more likely with the CoT than with the prompt alone,</p>
+
+<div class="eq">\[\pi_\theta(a^\star \mid x, c) \;\gt \; \pi_\theta(a^\star \mid x), \qquad c = f_\theta(x, \pi_\theta),\]</div>
+
+<p>where \(f_\theta\) is a learned mapping from the prompt and the policy to the CoT \(c\). In this post, we show this inequality as a corollary of the connection between the importance sampling ratios and the Q-values.</p>
+
+<p>Recall that our goal is to raise the likelihood of the correct final answer. Supervised fine-tuning on CoTs with their correct answers does this directly, and it provides the model with a prior for correct answers. Iterative self-training builds upon already capable models and trains at scale by sampling the training data from the model itself.</p>
+
+<h2 id="iterative-self-training">Iterative self-training</h2>
+
+<p>In iterative self-training the model generates its own responses, a verifier checks each final answer for correctness, and the model is updated. One iteration has three steps.</p>
+
+<ol><li><b>Generate.</b> Sample a group of responses from the current policy \(\pi_{\text{old}}\).</li><li><b>Test.</b> Check each response with the verifier.</li><li><b>Update.</b> Fit the policy to the target.</li></ol>
+
+<p>Generate and test together produce the data for a <i>target</i>, the distribution toward which we want to update the policy. An algorithm thus has to define two things: (1) the target that it builds and (2) the update rule that fits the policy to it.</p>
+
+<h3 id="rejection-sampling-weighted-target">Rejection sampling: weighted target</h3>
+
+<p>A set of prior methods, ReST-EM, RFT and RAFT <span class="cite">[<a href="#ref-4">4</a>, <a href="#ref-5">5</a>, <a href="#ref-6">6</a>]</span>, fit this framework as rejection sampling fine-tuning. These methods train the model on its correct responses and filter out the incorrect ones.</p>
+
+<p><b>The target.</b> The target is the old policy conditioned on a correct outcome,</p>
+
+<div class="eq">\[q^\star(y \mid x) \;=\; \pi_{\text{old}}(y \mid x,\ R = 1).\]</div>
+
+<p>This policy, \(q^\star\), is also called the <b>success-conditioned policy</b> <span class="cite">[<a href="#ref-17">17</a>]</span>. Under it, every sampled response leads to a correct answer.</p>
+
+<p>An approximation to this target can be built from the sampled responses, with a reward-weighted policy that assigns weight 1 to the correct responses and weight 0 to the incorrect ones,</p>
+
+<div class="eq">\[q^\star(y \mid x) \;\propto\; R(x, y)\; \pi_{\text{old}}(y \mid x), \qquad R(x, y) \in \{0, 1\}.\]</div>
+
+<p><b>The update.</b> The update of these methods fits the policy to the target by minimising the KL divergence between the two. Singh et al. <span class="cite">[<a href="#ref-4">4</a>]</span> show that minimising this KL is the same as maximum likelihood on samples from the target, and the update therefore reduces to supervised fine-tuning on the correct responses:</p>
+
+<div class="eq">\[\begin{aligned}
+\theta_{\text{new}} \;&=\; \arg\min_\theta\ \mathrm{KL}\big( q^\star(\cdot \mid x) \,\big\|\, \pi_\theta(\cdot \mid x) \big) \\
+&=\; \arg\max_\theta\ \mathbb{E}_{y \sim q^\star}\big[ \log \pi_\theta(y \mid x) \big] \\
+&=\; \arg\max_\theta\ \mathbb{E}_{y \sim \pi_{\text{old}}}\big[ R(x, y)\, \log \pi_\theta(y \mid x) \big].
+\end{aligned}\]</div>
+
+<p class="take">What would a target look like that includes the incorrect responses?</p>
+
+<h3 id="grpo-exponentially-tilted-target">GRPO: exponentially tilted target</h3>
+
+<p>While rejection sampling fine-tuning assigns a response a weight of 0 or 1, GRPO <span class="cite">[<a href="#ref-1">1</a>]</span> assigns it the group-relative advantage,</p>
+
+<div class="eq">\[\hat A(y) = \frac{R(y) - \bar R}{\sigma_R},\]</div>
+
+<p>where \(\bar R\) and \(\sigma_R\) are the mean and the standard deviation of the outcomes in the group. The mean outcome of the group serves as the baseline, with no value network. The advantage is positive for a correct response, negative for an incorrect one, and zero when the whole group is correct or incorrect.</p>
+
+<p><b>GRPO thus includes the incorrect responses of a group that has at least one correct response, with a negative advantage, and filters out the groups that are all correct or all incorrect.</b></p>
+
+<p><b>The objective.</b> GRPO can be viewed as a mirror descent step on the expected advantage under a KL penalty to the old policy, with a penalty constant \(C\),</p>
+
+<div class="eq">\[\max_{\pi}\ \mathbb{E}_{y \sim \pi}\big[ \hat A(y) \big] - C\, \mathrm{KL}\big( \pi \,\|\, \pi_{\text{old}} \big).\]</div>
+
+<p><b>The target.</b> The solution of this step is the target of GRPO, \(q\). It is the old policy weighted by the exponential of the group-relative advantage,</p>
+
+<div class="eq">\[q(y \mid x) \;\propto\; \pi_{\text{old}}(y \mid x)\; e^{\hat A(y) / C}, \qquad C \gt  0 .\]</div>
+
+<p>We call this target the <b>tilted policy</b>, which scales a correct response by a factor greater than one and an incorrect response by a factor below one, so both the correct and the incorrect responses shape the target (see Figure 2). The weight depends only on the 0/1 outcome, so a mirror descent step does not change the success-conditioned policy \(q^\star\) and tracks the same policy \(q^\star\) that rejection sampling fine-tuning also targets.</p>
+
+<figure><iframe class="rlvr-fig" src="figs/anim_filter_update_v12.html" title="Generate, test, target: rejection sampling and GRPO" style="height:250px"></iframe><figcaption><b>Fig. 2.</b> Rejection sampling filters: incorrect responses. GRPO filters: groups that are all correct or all incorrect.</figcaption></figure>
+
+<h2 id="the-rlvr-update-as-classification">The RLVR update as classification</h2>
+
+<p>We now have a target, and data with a verifier outcome for every response. We now look at the update and its connection to the importance ratios and the Q-values.</p>
+
+<h3 id="the-q-values-of-the-target">The Q-values of the target</h3>
+
+<p>Define the soft Q-value <span class="cite">[<a href="#ref-18">18</a>]</span> of a token under the old policy as the log probability of success after that token,</p>
+
+<div class="eq">\[Q(s_t, a_t) = \log \Pr(\text{success} \mid s_t, a_t).\]</div>
+
+<p>The value of a state is the log probability of success from that state,</p>
+
+<div class="eq">\[V(s_t) = \log \Pr(\text{success} \mid s_t).\]</div>
+
+<p>Since the transition is deterministic, \(s_t = s_{t-1} \oplus a_{t-1}\), with no intermediate reward and no discounting (\(\gamma = 1\)), we substitute for \(s_t\) in the value of a state, which then equals the Q-value of the token before it,</p>
+
+<div class="eq">\[V(s_t) = Q(s_{t-1}, a_{t-1}). \tag{1}\]</div>
+
+<p>Consider the advantage of a token, \(A(s_t, a_t) = Q(s_t, a_t) - V(s_t)\), which by Eq. (1) becomes a Q-value difference,</p>
+
+<div class="eq">\[A(s_t, a_t) = Q(s_t, a_t) - Q(s_{t-1}, a_{t-1}).\]</div>
+
+<p>This difference is therefore the change that the token makes to the log probability of success. It is positive when the token raises the probability of success, and negative when the token lowers it.</p>
+
+<figure><iframe class="rlvr-fig" src="figs/anim_token_v06.html" title="The target at one token" style="height:190px"></iframe><figcaption><b>Fig. 3.</b> Bayes' rule: from the policy and the probability of success to the success-conditioned policy.</figcaption></figure>
+
+<h3 id="the-log-importance-ratio-of-the-target-is-a-q-value-difference">The log importance ratio of the target is a Q-value difference</h3>
+
+<p>We now compute the importance sampling ratio of the target to the old policy at one token, which we call the importance ratio of the target from here on. We use the success-conditioned policy as the target, \(q^\star\), which at a token is the old policy conditioned on success. By Bayes' rule and RL and control as inference <span class="cite">[<a href="#ref-18">18</a>]</span>, which Figure 3 illustrates,</p>
+
+<div class="eq">\[\underbrace{q^\star(a_t \mid s_t)}_{\text{posterior}} \;=\; \underbrace{\pi_{\text{old}}(a_t \mid s_t)}_{\text{prior}} \;\cdot\; \underbrace{\frac{\Pr(\text{success} \mid s_t, a_t)}{\Pr(\text{success} \mid s_t)}}_{\text{success after the token over success before it}} .\]</div>
+
+<p>The ratio of the target policy to the old policy, \(q^\star(a_t \mid s_t) / \pi_{\text{old}}(a_t \mid s_t)\), is thus the ratio of the probabilities of success after and before the token. Applying the logarithm, the two log probabilities become the Q-value difference, using Eq. (1):</p>
+
+<div class="eq">\[\log \frac{q^\star(a_t \mid s_t)}{\pi_{\text{old}}(a_t \mid s_t)} = Q(s_t, a_t) - V(s_t) = Q(s_t, a_t) - Q(s_{t-1}, a_{t-1}) .\]</div>
+
+<p><b>Thus the log importance ratio of the target is the Q-value difference of the token.</b></p>
+
+<h3 id="the-clip-is-a-hinge-loss">The clip is a hinge loss</h3>
+
+<p>Recall that the GRPO update uses the clipped variant of PPO, in which the clipped importance ratio of the update, \(\rho_\theta = \pi_\theta(a_t \mid s_t) / \pi_{\text{old}}(a_t \mid s_t)\) <span class="cite">[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]</span>, is applied at every token, with the group advantage of the response,</p>
+
+<div class="eq">\[\min\Big( \rho_\theta\, \hat A,\ \operatorname{clip}(\rho_\theta, 1 - \varepsilon, 1 + \varepsilon)\, \hat A \Big).\]</div>
+
+<p>Huang et al. <span class="cite">[<a href="#ref-7">7</a>]</span> show that this term has the same gradient as a weighted hinge loss, with the sign of the advantage as the label \(z\),</p>
+
+<div class="eq">\[\ell_t = \lvert \hat A \rvert \, \max\!\Big(0,\ \varepsilon - z\,\big(\rho_\theta - 1\big)\Big).\]</div>
+
+<ul><li><b>The score</b> is the importance ratio of the update, \(\rho_\theta\).</li><li><b>The classification boundary</b> is \(\rho_\theta - 1 = 0\).</li><li><b>The label</b> \(z\) is \(+1\) for every token of a correct response and \(-1\) for every token of an incorrect response.</li><li><b>The margin</b> is the clip range \(\varepsilon\).</li></ul>
+
+<p><b>Max-margin classification.</b> The update is thus a max-margin classification, as in a support vector machine (SVM). A token from a correct response is pushed up until its ratio reaches \(1 + \varepsilon\), and a token from an incorrect response is pushed down until its ratio reaches \(1 - \varepsilon\) (see Figure 4).</p>
+
+<figure><iframe class="rlvr-fig" src="figs/anim_hinge_v14.html" title="The clip sets the update of a token to zero" style="height:410px"></iframe><figcaption><b>Fig. 4.</b> The update of a token is zero when its ratio is past the margin.</figcaption></figure>
+
+<p><b>The boundary in Q-values.</b> To first order, \(\log \rho \approx \rho - 1\), and \(\rho_\theta - 1 = 0\) is the classification boundary in the hinge loss view <span class="cite">[<a href="#ref-7">7</a>]</span>. For the importance ratio of the target, this boundary is thus exactly the zero Q-value difference,</p>
+
+<div class="eq">\[\log \rho \;\approx\; \rho - 1 \;=\; Q(s_t, a_t) - Q(s_{t-1}, a_{t-1}) .\]</div>
+
+<p><b>The tilted policy as an approximation.</b> So far we have considered the target policy \(q^\star\), the success-conditioned policy, while the update of GRPO fits the policy to the exponentially tilted policy, which approximates the target policy. Within a group, the tilted policy scales up a correct response by a factor above 1, scales down an incorrect response by a factor below 1, and weights the samples of groups that are all correct or all incorrect with 1, so that the update of these groups is zero. The tilted policy can be expressed as a mixed policy of the old policy and the target policy,</p>
+
+<div class="eq">\[q(a_t \mid s_t) \;=\; (1 - \alpha_t)\, \pi_{\text{old}}(a_t \mid s_t) \;+\; \alpha_t\, q^\star(a_t \mid s_t), \qquad 0 \le \alpha_t \lt  1 .\]</div>
+
+<p>The mixture moves the ratio of every token toward 1 but never across 1, so the tilted policy raises and lowers the same tokens as the target policy, and the boundary stays at an importance ratio of 1, where \(\log 1 = 0\) is the zero Q-value difference.</p>
+
+<p><b>Thus the importance ratio of the update is the score of a classifier, and the importance ratio of the target defines the same boundary, which separates the tokens that raise the probability of success from the tokens that lower it.</b></p>
+
+<h3 id="outcome-reward-as-token-label">Outcome reward as token label</h3>
+
+<p>Huang et al. established the hinge loss for PPO on a standard MDP, where the advantage varies with \(t\) and can change sign within a trajectory. Each state-action pair then carries its own label and weight, and the update remains an RL update with temporal credit assignment.</p>
+
+<p>In GRPO, in contrast, every token carries the outcome reward of its response as the label. The per-token hinge loss thus reduces the update to a supervised loss with no temporal credit assignment.</p>
+
+<p>This reduction shows that GRPO updates without a critic, with the single verifier outcome of a response as the label of its tokens in the hinge loss.</p>
+
+<h2 id="rlvr-as-classification-based-policy-iteration">RLVR as classification-based policy iteration</h2>
+
+<p>With the log importance ratio of the target as a Q-value difference, we now express the hinge loss of Huang et al. <span class="cite">[<a href="#ref-7">7</a>]</span> in Q-values. For a policy at the target policy and with the first-order score, the hinge loss of GRPO is</p>
+
+<div class="eq">\[\ell_t \approx \lvert \hat A \rvert \, \max\!\Big(0,\ \varepsilon - z\,\big(Q(s_t, a_t) - Q(s_{t-1}, a_{t-1})\big)\Big).\]</div>
+
+<p>This loss has the form of classification-based policy iteration <span class="cite">[<a href="#ref-8">8</a>, <a href="#ref-9">9</a>]</span>, a family of methods that update the policy with a classification loss iteratively. For a set of sampled states, these methods estimate the Q-value of each action from rollouts of the current policy. The greedy action becomes the label of the state, and the policy is trained to fit these labels with the classification loss</p>
+
+<div class="eq">\[\ell_{\pi}(s) = \max_{a} Q(s, a) - Q\big(s, \pi(s)\big).\]</div>
+
+<p>The two updates differ in the estimation of the label. Classification-based policy iteration rolls out every action at a state, and the greedy action is the label. GRPO has one rollout for each response, and the verifier outcome of that response is the label of every token.</p>
+
+<p>We have thus shown that the log importance ratio of the target is the Q-value difference of a token, and that the GRPO update is a classifier with the zero Q-value difference as its boundary.</p>
+
+<h2 id="the-effect-of-rlvr-on-the-cot">The effect of RLVR on the CoT</h2>
+
+<p>The impact of RLVR on CoTs is debated. Wen et al. <span class="cite">[<a href="#ref-10">10</a>]</span> claim that RLVR implicitly incentivises correct reasoning, and Yu et al. <span class="cite">[<a href="#ref-11">11</a>]</span> show that outcome rewards do not guarantee causally important reasoning. With the log importance ratios of the target as Q-value differences, we show that the role of a CoT in this RLVR setting is prompt augmentation. The update reinforces everything that correlates with the correctness of the final answer, and it is best viewed as blind to any property beyond this correlation. The same update thus reinforces correct reasoning <span class="cite">[<a href="#ref-10">10</a>]</span> and an answer shortcut <span class="cite">[<a href="#ref-11">11</a>]</span> alike, whenever each raises the probability of success. A CoT is thus not evidence of reasoning, and with this view the two claims hold together.</p>
+
+<h3 id="cot-prompt-augmentation">CoT: prompt augmentation</h3>
+
+<p>Let us consider the role of a CoT \(c = (a_1, \dots, a_T)\) with respect to the success-conditioned policy \(q^\star\). The probability of the CoT is the product of the probabilities of its tokens \(a_t\) at the states \(s_t\), where \(s_1 = x\),</p>
+
+<div class="eq">\[q^\star(c \mid x) = \prod_{t=1}^{T} q^\star(a_t \mid s_t), \qquad \pi_{\text{old}}(c \mid x) = \prod_{t=1}^{T} \pi_{\text{old}}(a_t \mid s_t) .\]</div>
+
+<p>Applying the logarithm, the log importance ratio of the target for the CoT becomes a sum over its tokens,</p>
+
+<div class="eq">\[\log \frac{q^\star(c \mid x)}{\pi_{\text{old}}(c \mid x)} \;=\; \sum_{t=1}^{T} \log \frac{q^\star(a_t \mid s_t)}{\pi_{\text{old}}(a_t \mid s_t)} .\]</div>
+
+<p>Substituting each log importance ratio of the target with its Q-value difference, the sum becomes</p>
+
+<div class="eq">\[\begin{aligned}
+\log \frac{q^\star(c \mid x)}{\pi_{\text{old}}(c \mid x)} \;&=\; {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{1}, a_{1})}}} &&- V(s_1) \\
+&+\; {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{2}, a_{2})}}} &&- {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{1}, a_{1})}}} \\
+&+\; {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{3}, a_{3})}}} &&- {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{2}, a_{2})}}} \\
+&\;\;\vdots \\
+&+\; Q(s_{T}, a_{T}) &&- {\color{#8a94a3}\enclose{updiagonalstrike}{\color{black}{Q(s_{T-1}, a_{T-1})}}} .
+\end{aligned}\]</div>
+
+<p>The sum telescopes: the Q-value of each token cancels with the same Q-value in the line of the next token. Only the last Q-value, \(Q(s_T, a_T)\), and the first value, \(V(s_1)\), remain, and they compare the prompt with the CoT to the prompt alone:</p>
+
+<div class="eq">\[\begin{aligned}
+\log \frac{q^\star(c \mid x)}{\pi_{\text{old}}(c \mid x)} \;&=\; Q(s_T, a_T) - V(s_1) \\
+&=\; \log \Pr(\text{success} \mid x, c) \;-\; \log \Pr(\text{success} \mid x).
+\end{aligned}\]</div>
+
+<p>The CoTs whose ratio of the target to the old policy is above 1 are reinforced, and for them we now obtain the condition</p>
+
+<div class="eq">\[\Pr(\text{success} \mid x, c) \;\gt \; \Pr(\text{success} \mid x).\]</div>
+
+<p>This inequality is the prompt augmentation condition from the setting <span class="cite">[<a href="#ref-12">12</a>, <a href="#ref-13">13</a>]</span>. The target policy raises the probability of a CoT exactly when the CoT raises the probability of success over the prompt on average. The RLVR update fits the policy to this target with classification updates, using the label alone. It thus selects a CoT by its effect on the probability of the answer, and does not require the CoT to be interpretable to a human reader or to be a valid trace of reasoning.</p>
+
+<h2 id="limitations-of-this-view">Limitations of this view</h2>
+
+<ul><li><b>The hinge loss view across iterations.</b> The labels, the advantage weights and the importance ratios are all defined relative to \(\pi_{\text{old}}\), and the next update depends on newly sampled responses with a different boundary. The margin now depends on this policy, so over batches a token can be pushed without a bound. The clipping thus bounds a single update and not the training as a whole, and we do not analyse the policy over successive updates.</li><li><b>The first step is REINFORCE.</b> In the first gradient step on a batch, every importance ratio of the update is 1 and the step becomes REINFORCE weighted by the group-relative advantage, the policy gradient with the advantage as the weight.</li><li><b>The label is noisy.</b> The verifier outcome is an unbiased estimate of the probability of success after a token, since it is a true rollout of the policy with no discounting (\(\gamma = 1\)). It is still a single rollout, and not every token of a correct response raises the probability of success. Some tokens can lower it, while the response as a whole improves over the baseline. The outcome label at every token is thus a noisy label.</li><li><b>The guarantees of classification-based policy iteration do not apply.</b> The classic method rolls out every action at a state to estimate its Q-value, and it has guarantees. Here there is one noisy label for each response, and no guarantee carries over.</li></ul>
+
+<h2 id="conclusion">Conclusion</h2>
+
+<p><b>The log importance ratio of the target is the Q-value difference of a token.</b> We derived this result by building GRPO as iterative self-training upon rejection sampling fine-tuning, with a tilted target that includes the incorrect responses and a hinge loss on the importance ratio of the update.</p>
+
+<p>This result has two implications. First, GRPO fits classification-based policy iteration, where the classifier boundary (zero Q-value difference) separates the tokens that raise the probability of outcome success from the tokens that lower it. Second, a CoT is reinforced as a prompt augmentation, when it raises that probability over the prompt on average, and it is not evidence of reasoning.</p>
+
+<p>With this view of the Q-values in the GRPO update and of its classification loss, we encourage the use of different classification updates toward the use of off-policy rollouts in RLVR <span class="cite">[<a href="#ref-8">8</a>, <a href="#ref-9">9</a>]</span>.</p>
+<h2 id="references">References</h2>
+<ol class="refs"><li id="ref-1">Shao et al. (2024). <em>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</em>. arXiv preprint arXiv:2402.03300.</li>
+<li id="ref-2">Schulman et al. (2017). <em>Proximal Policy Optimization Algorithms</em>. arXiv preprint arXiv:1707.06347.</li>
+<li id="ref-3">Sheng et al. (2025). <em>HybridFlow: A Flexible and Efficient RLHF Framework</em>. Proceedings of the Twentieth European Conference on Computer Systems (EuroSys).</li>
+<li id="ref-4">Singh et al. (2024). <em>Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models</em>. Transactions on Machine Learning Research.</li>
+<li id="ref-5">Yuan et al. (2023). <em>Scaling Relationship on Learning Mathematical Reasoning with Large Language Models</em>. arXiv preprint arXiv:2308.01825.</li>
+<li id="ref-6">Dong et al. (2023). <em>RAFT: Reward rAnked FineTuning for Generative Foundation Model Alignment</em>. Transactions on Machine Learning Research.</li>
+<li id="ref-7">Huang et al. (2021). <em>Neural PPO-Clip Attains Global Optimality: A Hinge Loss Perspective</em>. arXiv preprint arXiv:2110.13799.</li>
+<li id="ref-8">Lagoudakis et al. (2003). <em>Reinforcement Learning as Classification: Leveraging Modern Classifiers</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-9">Lazaric et al. (2010). <em>Analysis of a Classification-based Policy Iteration Algorithm</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-10">Wen et al. (2026). <em>Reinforcement Learning with Verifiable Rewards Implicitly Incentivizes Correct Reasoning in Base LLMs</em>. International Conference on Learning Representations (ICLR).</li>
+<li id="ref-11">Yu et al. (2026). <em>Outcome Rewards Do Not Guarantee Verifiable or Causally Important Reasoning</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-12">Valmeekam et al. (2026). <em>Beyond Semantics: The Unreasonable Effectiveness of Reasonless Intermediate Tokens</em>. Transactions on Machine Learning Research.</li>
+<li id="ref-13">Kambhampati et al. (2026). <em>Position: Stop Anthropomorphizing Intermediate Tokens as Reasoning/Thinking Traces!</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-14">Chang et al. (2015). <em>Learning to Search Better than Your Teacher</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-15">Sokolov et al. (2016). <em>Learning Structured Predictors from Bandit Feedback for Interactive NLP</em>. Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL).</li>
+<li id="ref-16">Tang et al. (2025). <em>Beyond Verifiable Rewards: Scaling Reinforcement Learning in Language Models to Unverifiable Data</em>. Advances in Neural Information Processing Systems.</li>
+<li id="ref-17">Russo (2026). <em>Success-Conditioning as Policy Improvement: The Optimization Problem Solved by Imitating Success</em>. International Conference on Machine Learning (ICML).</li>
+<li id="ref-18">Levine (2018). <em>Reinforcement Learning and Control as Probabilistic Inference: Tutorial and Review</em>. arXiv preprint arXiv:1805.00909.</li></ol>
+</div>
+<script>
+window.addEventListener('message',function(e){var d=e.data;if(!d||!d.rlvrFig)return;
+  document.querySelectorAll('iframe.rlvr-fig').forEach(function(f){if(f.src.indexOf(d.rlvrFig)>-1)f.style.height=d.h+'px';});});
+</script>
+</body></html>
